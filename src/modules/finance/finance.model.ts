@@ -19,6 +19,8 @@ export const transactionsResource: ResourceDefinition = {
     installmentNumber: z.number().int().positive().nullable().optional(),
     installmentTotal: z.number().int().positive().nullable().optional(),
     installmentGroupId: z.string().uuid().nullable().optional(),
+    tenderedCents: z.number().int().min(0).nullable().optional(),
+    changeCents: z.number().int().min(0).nullable().optional(),
   },
   relations: [
     { field: "categoryId", table: "finance_categories" },

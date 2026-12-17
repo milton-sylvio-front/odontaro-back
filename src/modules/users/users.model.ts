@@ -39,6 +39,9 @@ export const usersResource: ResourceDefinition = {
     specialty: z.string().max(120).nullable().optional(),
     color: z.string().max(20).nullable().optional(),
     defaultSlotMinutes: z.number().int().min(5).max(240).nullable().optional(),
+    commissionPercent: z.number().int().min(0).max(100).optional(),
+    roomName: z.string().max(80).nullable().optional(),
+    bio: z.string().max(1000).nullable().optional(),
     isActive: z.boolean().optional(),
   },
   prepare: async (data, context) => {

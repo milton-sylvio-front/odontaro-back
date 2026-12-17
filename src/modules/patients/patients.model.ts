@@ -20,6 +20,9 @@ export const patientsResource: ResourceDefinition = {
     insuranceCard: z.string().max(100).nullable().optional(),
     status: z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]).optional(),
     tags: z.array(z.string().max(60)).max(30).optional(),
+    pipelineStage: z.enum(["lead", "evaluation", "active", "loyal", "inactive"]).optional(),
+    leadSource: z.string().max(80).nullable().optional(),
+    estimatedValueCents: z.number().int().min(0).optional(),
   },
   writeRoles: ["OWNER", "ADMIN", "DENTIST", "RECEPTION"],
   prepare: async (data) => ({

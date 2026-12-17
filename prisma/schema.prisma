@@ -150,6 +150,16 @@ model Clinic {
   reminderHoursBefore   Int[]    @default([24, 2])
   whatsappEnabled       Boolean  @default(false)
   reactivationAfterDays Int      @default(180)
+  slug                  String?  @unique
+  tagline               String?
+  heroHeadline          String?
+  pixKey                String?
+  pixKeyType            String?  @default("aleatoria")
+  pixMerchantName       String?
+  pixMerchantCity       String?
+  depositPolicy         String?
+  publicBookingEnabled  Boolean  @default(false)
+  tvToken               String?  @unique
   createdAt             DateTime @default(now()) @db.Timestamptz(6)
   updatedAt             DateTime @updatedAt @db.Timestamptz(6)
 
@@ -168,7 +178,17 @@ model Clinic {
   messages      WhatsappMessage[]
   campaigns     ReactivationCampaign[]
   subscription  Subscription?
-  auditLogs     AuditLog[]
+  auditLogs        AuditLog[]
+  scheduleBlocks   ScheduleBlock[]
+  waitingTickets   WaitingTicket[]
+  pixCharges       PixCharge[]
+  packages         TreatmentPackage[]
+  apiKeys          ApiKey[]
+  webhooks         Webhook[]
+  conversations    Conversation[]
+  tasks            ClinicTask[]
+  tvDisplays       TvDisplay[]
+  patientProblems  PatientProblem[]
 
   @@map("clinics")
 }
@@ -213,6 +233,9 @@ model User {
   cro                String?   // só dentistas
   specialty          String?
   color              String?   // cor na agenda
+  commissionPercent  Int       @default(0)
+  roomName           String?
+  bio                String?
   defaultSlotMinutes Int?
   isActive           Boolean   @default(true)
   lastLoginAt        DateTime? @db.Timestamptz(6)
@@ -225,6 +248,8 @@ model User {
   appointments  Appointment[]   @relation("AppointmentProfessional")
   entries       ClinicalEntry[] @relation("EntryProfessional")
   plans         TreatmentPlan[] @relation("PlanProfessional")
+  scheduleBlocks ScheduleBlock[]
+  assignedConversations Conversation[] @relation("ConversationAssignee")
 
   @@index([clinicId, role])
   @@map("users")
@@ -272,6 +297,9 @@ model Patient {
   lastVisitAt          DateTime?     @db.Timestamptz(6)  // alimenta a reativação
   nextAppointmentAt    DateTime?     @db.Timestamptz(6)
   tags                 String[]
+  pipelineStage        String        @default("active")
+  leadSource           String?
+  estimatedValueCents  Int           @default(0)
   deletedAt            DateTime?     @db.Timestamptz(6)
   createdAt            DateTime      @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime      @updatedAt @db.Timestamptz(6)
@@ -285,10 +313,17 @@ model Patient {
   documents    Document[]
   transactions Transaction[]
   messages     WhatsappMessage[]
+  waitingTickets WaitingTicket[]
+  packages     TreatmentPackage[]
+  problems     PatientProblem[]
+  conversations Conversation[]
+  tasks        ClinicTask[]
+  pixCharges   PixCharge[]
 
   @@unique([clinicId, cpfHash])   // NULLs não conflitam entre si no Postgres
   @@index([clinicId, nameNormalized])
   @@index([clinicId, status, lastVisitAt])
+  @@index([clinicId, pipelineStage])
   @@map("patients")
 }
 
@@ -316,6 +351,11 @@ model Procedure {
   category        String?
   priceCents      Int
   durationMinutes Int     @default(30)
+  description     String?
+  depositCents    Int     @default(0)
+  publicVisible   Boolean @default(false)
+  returnCycleDays Int     @default(180)
+  sortOrder       Int     @default(0)
   isActive        Boolean @default(true)
 
   clinic       Clinic                 @relation(fields: [clinicId], references: [id])
@@ -339,6 +379,13 @@ model Appointment {
   confirmationChannel String?
   notes              String?
   source             AppointmentSource  @default(MANUAL)
+  depositCents       Int                @default(0)
+  depositStatus      String             @default("none")
+  depositPaidAt      DateTime?          @db.Timestamptz(6)
+  confirmToken       String?            @unique
+  checkedInAt        DateTime?          @db.Timestamptz(6)
+  calledAt           DateTime?          @db.Timestamptz(6)
+  calledRoom         String?
   cancelReason       String?
   createdById        String?            @db.Uuid
   createdAt          DateTime           @default(now()) @db.Timestamptz(6)
@@ -351,6 +398,8 @@ model Appointment {
   entries      ClinicalEntry[]
   transactions Transaction[]
   messages     WhatsappMessage[]
+  waitingTickets WaitingTicket[]
+  pixCharges   PixCharge[]
 
   @@index([clinicId, professionalId, startAt])
   @@index([clinicId, startAt, status])
@@ -523,6 +572,8 @@ model Transaction {
   installmentNumber  Int?
   installmentTotal   Int?
   installmentGroupId String?           @db.Uuid
+  tenderedCents      Int?
+  changeCents        Int?
   createdById        String?           @db.Uuid
   createdAt          DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt          DateTime          @updatedAt @db.Timestamptz(6)
@@ -532,6 +583,7 @@ model Transaction {
   patient       Patient?        @relation(fields: [patientId], references: [id])
   appointment   Appointment?    @relation(fields: [appointmentId], references: [id])
   treatmentPlan TreatmentPlan?  @relation(fields: [treatmentPlanId], references: [id])
+  pixCharges    PixCharge[]
 
   @@index([clinicId, status, dueDate])
   @@index([clinicId, paidAt])
@@ -633,4 +685,214 @@ model AuditLog {
   @@index([clinicId, createdAt(sort: Desc)])
   @@index([clinicId, resourceType, resourceId])
   @@map("audit_logs")
+}
+
+// ───────────── FERRAMENTAS IMPORTADAS DO PULSE ─────────────
+model ScheduleBlock {
+  id             String   @id @default(uuid()) @db.Uuid
+  clinicId       String   @db.Uuid
+  professionalId String   @db.Uuid
+  startAt        DateTime @db.Timestamptz(6)
+  endAt          DateTime @db.Timestamptz(6)
+  reason         String
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  clinic       Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  professional User   @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, professionalId, startAt])
+  @@map("schedule_blocks")
+}
+
+model WaitingTicket {
+  id            String    @id @default(uuid()) @db.Uuid
+  clinicId      String    @db.Uuid
+  patientId     String    @db.Uuid
+  appointmentId String?   @db.Uuid
+  status        String    @default("waiting")
+  priority      Int       @default(0)
+  calledRoom    String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  calledAt      DateTime? @db.Timestamptz(6)
+  finishedAt    DateTime? @db.Timestamptz(6)
+
+  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, status, createdAt])
+  @@map("waiting_tickets")
+}
+
+model TvDisplay {
+  id        String   @id @default(uuid()) @db.Uuid
+  clinicId  String   @db.Uuid
+  label     String
+  tokenHash String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
+  @@map("tv_displays")
+}
+
+model PixCharge {
+  id            String    @id @default(uuid()) @db.Uuid
+  clinicId      String    @db.Uuid
+  patientId     String?   @db.Uuid
+  appointmentId String?   @db.Uuid
+  transactionId String?   @db.Uuid
+  txid          String    @unique
+  amountCents   Int
+  payload       String
+  status        String    @default("pending")
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  paidAt        DateTime? @db.Timestamptz(6)
+
+  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient     Patient?     @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, status, createdAt])
+  @@map("pix_charges")
+}
+
+model TreatmentPackage {
+  id            String   @id @default(uuid()) @db.Uuid
+  clinicId      String   @db.Uuid
+  patientId     String   @db.Uuid
+  name          String
+  sessionsTotal Int
+  sessionsUsed  Int      @default(0)
+  priceCents    Int
+  status        String   @default("active")
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, status])
+  @@map("treatment_packages")
+}
+
+model ApiKey {
+  id         String    @id @default(uuid()) @db.Uuid
+  clinicId   String    @db.Uuid
+  name       String
+  keyPrefix  String
+  keyHash    String    @unique
+  scopes     String[]
+  active     Boolean   @default(true)
+  lastUsedAt DateTime? @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, active])
+  @@map("api_keys")
+}
+
+model Webhook {
+  id        String   @id @default(uuid()) @db.Uuid
+  clinicId  String   @db.Uuid
+  name      String
+  url       String
+  secretEnc String
+  events    String[]
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  clinic     Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([clinicId, active])
+  @@map("webhooks")
+}
+
+model WebhookDelivery {
+  id           String   @id @default(uuid()) @db.Uuid
+  webhookId    String   @db.Uuid
+  clinicId     String   @db.Uuid
+  event        String
+  statusCode   Int?
+  ok           Boolean  @default(false)
+  durationMs   Int      @default(0)
+  errorMessage String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, createdAt(sort: Desc)])
+  @@index([webhookId, createdAt(sort: Desc)])
+  @@map("webhook_deliveries")
+}
+
+model Conversation {
+  id             String    @id @default(uuid()) @db.Uuid
+  clinicId       String    @db.Uuid
+  patientId      String?   @db.Uuid
+  phone          String
+  name           String    @default("")
+  status         String    @default("open")
+  assignedUserId String?   @db.Uuid
+  lastPreview    String    @default("")
+  lastMessageAt  DateTime? @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+
+  clinic   Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient  Patient?              @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  assignee User?                 @relation("ConversationAssignee", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  messages ConversationMessage[]
+
+  @@unique([clinicId, phone])
+  @@index([clinicId, status, lastMessageAt])
+  @@map("conversations")
+}
+
+model ConversationMessage {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @db.Uuid
+  clinicId       String   @db.Uuid
+  direction      String
+  body           String
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("conversation_messages")
+}
+
+model PatientProblem {
+  id        String   @id @default(uuid()) @db.Uuid
+  clinicId  String   @db.Uuid
+  patientId String   @db.Uuid
+  title     String
+  status    String   @default("open")
+  notes     String   @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, patientId, status])
+  @@map("patient_problems")
+}
+
+model ClinicTask {
+  id        String    @id @default(uuid()) @db.Uuid
+  clinicId  String    @db.Uuid
+  patientId String?   @db.Uuid
+  title     String
+  dueAt     DateTime? @db.Timestamptz(6)
+  doneAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  clinic  Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient Patient? @relation(fields: [patientId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, doneAt, dueAt])
+  @@map("clinic_tasks")
 }
