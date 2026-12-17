@@ -1,4 +1,4 @@
-# Smile Sync — API
+# Odontaro — API
 
 Backend REST para gestão de clínicas odontológicas. A API foi construída com
 Node.js, TypeScript, Express, PostgreSQL e Supabase. O schema de dados é
@@ -123,16 +123,16 @@ O schema Prisma define os modelos, enums, relações, índices e nomes físicos 
 tabelas. Os nomes de tabela são mapeados em `snake_case` via `@@map`; os campos
 mantêm os nomes declarados no Prisma. Os principais grupos de dados são:
 
-| Grupo | Modelos / tabelas |
-|---|---|
-| Clínica e equipe | `Clinic` (`clinics`), `BusinessHour` (`business_hours`), `User` (`users`), `RefreshToken` (`refresh_tokens`), `Subscription` (`subscriptions`) |
-| Pacientes | `Patient` (`patients`), `PatientConsent` (`patient_consents`) |
-| Agenda e procedimentos | `Procedure` (`procedures`), `Appointment` (`appointments`), `AppointmentProcedure` (`appointment_procedures`) |
-| Prontuário | `ClinicalRecord` (`clinical_records`), `ToothCondition` (`tooth_conditions`), `ClinicalEntry` (`clinical_entries`) |
-| Planos e documentos | `TreatmentPlan` (`treatment_plans`), `TreatmentPlanItem` (`treatment_plan_items`), `Document` (`documents`) |
-| Financeiro | `FinanceCategory` (`finance_categories`), `Transaction` (`transactions`) |
-| Comunicação e reativação | `WhatsappTemplate` (`whatsapp_templates`), `WhatsappMessage` (`whatsapp_messages`), `ReactivationCampaign` (`reactivation_campaigns`) |
-| Auditoria | `AuditLog` (`audit_logs`) |
+| Grupo                    | Modelos / tabelas                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clínica e equipe         | `Clinic` (`clinics`), `BusinessHour` (`business_hours`), `User` (`users`), `RefreshToken` (`refresh_tokens`), `Subscription` (`subscriptions`) |
+| Pacientes                | `Patient` (`patients`), `PatientConsent` (`patient_consents`)                                                                                  |
+| Agenda e procedimentos   | `Procedure` (`procedures`), `Appointment` (`appointments`), `AppointmentProcedure` (`appointment_procedures`)                                  |
+| Prontuário               | `ClinicalRecord` (`clinical_records`), `ToothCondition` (`tooth_conditions`), `ClinicalEntry` (`clinical_entries`)                             |
+| Planos e documentos      | `TreatmentPlan` (`treatment_plans`), `TreatmentPlanItem` (`treatment_plan_items`), `Document` (`documents`)                                    |
+| Financeiro               | `FinanceCategory` (`finance_categories`), `Transaction` (`transactions`)                                                                       |
+| Comunicação e reativação | `WhatsappTemplate` (`whatsapp_templates`), `WhatsappMessage` (`whatsapp_messages`), `ReactivationCampaign` (`reactivation_campaigns`)          |
+| Auditoria                | `AuditLog` (`audit_logs`)                                                                                                                      |
 
 O schema também define enums para papéis de usuário, status de pacientes e
 consultas, consentimentos, prontuário, planos, documentos, transações,
@@ -175,11 +175,11 @@ autenticação, exigem `Authorization: Bearer <token>`.
 
 ### Autenticação
 
-| Método | Caminho | Descrição |
-|---|---|---|
-| `POST` | `/api/auth/register` | Cria uma clínica e seu primeiro usuário proprietário |
-| `POST` | `/api/auth/login` | Autentica com e-mail e senha |
-| `GET` | `/api/auth/me` | Retorna o identificador, a clínica, o nome e o papel do usuário autenticado, lidos do banco |
+| Método | Caminho              | Descrição                                                                                   |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------- |
+| `POST` | `/api/auth/register` | Cria uma clínica e seu primeiro usuário proprietário                                        |
+| `POST` | `/api/auth/login`    | Autentica com e-mail e senha                                                                |
+| `GET`  | `/api/auth/me`       | Retorna o identificador, a clínica, o nome e o papel do usuário autenticado, lidos do banco |
 
 O token de acesso é JWT assinado com `JWT_SECRET` e expira em 15 minutos. O
 login e o cadastro têm limitação de requisições. O schema contém uma tabela
@@ -193,26 +193,26 @@ criação (`POST`), atualização parcial (`PATCH`) e exclusão (`DELETE`), salv
 quando indicado. Os campos aceitos são definidos pelos schemas Zod de cada
 módulo.
 
-| Caminho | Recurso |
-|---|---|
-| `/api/clinics` | Dados da clínica: consulta e atualização |
-| `/api/clinics/business-hours` | Horários de funcionamento |
-| `/api/appointments` | Consultas |
-| `/api/audit` | Logs de auditoria; somente leitura |
-| `/api/billing` | Assinatura da clínica; somente leitura |
-| `/api/dashboard/summary` | Resumo de pacientes, consultas e financeiro |
-| `/api/documents` | Metadados de documentos |
-| `/api/finance/categories` | Categorias financeiras |
-| `/api/finance/transactions` | Transações financeiras |
-| `/api/patients` | Pacientes |
-| `/api/procedures` | Procedimentos |
-| `/api/reactivation/campaigns` | Campanhas de reativação |
-| `/api/records` | Prontuários clínicos |
-| `/api/records/entries` | Entradas de prontuário |
-| `/api/treatment-plans` | Planos de tratamento |
-| `/api/users` | Usuários da clínica |
-| `/api/whatsapp/templates` | Modelos de mensagens |
-| `/api/whatsapp/messages` | Mensagens |
+| Caminho                       | Recurso                                     |
+| ----------------------------- | ------------------------------------------- |
+| `/api/clinics`                | Dados da clínica: consulta e atualização    |
+| `/api/clinics/business-hours` | Horários de funcionamento                   |
+| `/api/appointments`           | Consultas                                   |
+| `/api/audit`                  | Logs de auditoria; somente leitura          |
+| `/api/billing`                | Assinatura da clínica; somente leitura      |
+| `/api/dashboard/summary`      | Resumo de pacientes, consultas e financeiro |
+| `/api/documents`              | Metadados de documentos                     |
+| `/api/finance/categories`     | Categorias financeiras                      |
+| `/api/finance/transactions`   | Transações financeiras                      |
+| `/api/patients`               | Pacientes                                   |
+| `/api/procedures`             | Procedimentos                               |
+| `/api/reactivation/campaigns` | Campanhas de reativação                     |
+| `/api/records`                | Prontuários clínicos                        |
+| `/api/records/entries`        | Entradas de prontuário                      |
+| `/api/treatment-plans`        | Planos de tratamento                        |
+| `/api/users`                  | Usuários da clínica                         |
+| `/api/whatsapp/templates`     | Modelos de mensagens                        |
+| `/api/whatsapp/messages`      | Mensagens                                   |
 
 Os recursos de listas usam paginação por `page` e `pageSize`, com valores
 padrão `1` e `25` e limite máximo de 100 itens por página. A resposta contém
@@ -237,7 +237,7 @@ Authorization: ******
 Content-Type: application/json
 
 {
-  "brandName": "Smile Sync",
+  "brandName": "Odontaro",
   "title": "Bem-vindo",
   "subtitle": "Acesse sua conta",
   "fullName": "João da Silva",
@@ -253,7 +253,7 @@ Content-Type: application/json
   "submitLabel": "Criar conta",
   "loginPrompt": "Já possui uma conta?",
   "login": "Entrar",
-  "copyright": "© Smile Sync",
+  "copyright": "© Odontaro",
   "securityNote": "Seus dados são protegidos",
   "role": "DENTIST"
 }

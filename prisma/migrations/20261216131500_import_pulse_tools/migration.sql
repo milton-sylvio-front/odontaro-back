@@ -1,4 +1,4 @@
--- Ferramentas do Pulse que o Smile Sync ainda não tinha, em PostgreSQL.
+-- Ferramentas do Pulse que o Odontaro ainda não tinha, em PostgreSQL.
 ALTER TABLE "clinics"
   ADD COLUMN IF NOT EXISTS "slug" TEXT,
   ADD COLUMN IF NOT EXISTS "tagline" TEXT,
