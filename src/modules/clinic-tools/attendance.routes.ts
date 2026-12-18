@@ -246,7 +246,7 @@ router.get("/day", route(async (req, res) => {
 
 router.get("/patients", route(async (req, res) => {
   requireDesk(req);
-  const term = z.string().trim().min(2).max(80).parse(req.query.q);
+  const term = z.string().trim().min(3).max(80).parse(req.query.q);
   const rows = await querySupabase(
     `SELECT "id", "name", "phone" FROM "patients"
      WHERE "clinicId" = $1 AND "deletedAt" IS NULL
@@ -271,8 +271,8 @@ router.post("/walk-in", route(async (req, res) => {
   if (!patientId) {
     if (!input.name || !input.phone) throw new AppError("Informe o paciente ou o nome e o telefone.", 400);
     const created = await querySupabase<{ id: string }>(
-      `INSERT INTO "patients" ("id", "clinicId", "name", "nameNormalized", "phone", "tags", "leadSource")
-       VALUES ($1, $2, $3, $4, $5, '{}'::text[], 'recepcao') RETURNING "id"`,
+      `INSERT INTO "patients" ("id", "clinicId", "name", "nameNormalized", "phone", "tags", "leadSource", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, '{}'::text[], 'recepcao', now()) RETURNING "id"`,
       [randomUUID(), id, input.name, normalizeName(input.name), input.phone],
     );
     patientId = created[0].id;
@@ -282,8 +282,8 @@ router.post("/walk-in", route(async (req, res) => {
   const rows = await querySupabase<{ id: string; patientId: string }>(
     `INSERT INTO "appointments"
       ("id", "clinicId", "patientId", "professionalId", "startAt", "endAt", "status", "confirmationStatus",
-       "confirmedAt", "source", "notes", "checkedInAt", "createdById")
-     SELECT $1, $2, p."id", u."id", $5, $6, 'CHECKED_IN', 'CONFIRMED', now(), 'MANUAL', $7, now(), $8
+       "confirmedAt", "source", "notes", "checkedInAt", "createdById", "updatedAt")
+     SELECT $1, $2, p."id", u."id", $5, $6, 'CHECKED_IN', 'CONFIRMED', now(), 'MANUAL', $7, now(), $8, now()
      FROM "patients" p
      JOIN "users" u ON u."id" = $4 AND u."clinicId" = $2 AND u."deletedAt" IS NULL
      WHERE p."id" = $3 AND p."clinicId" = $2 AND p."deletedAt" IS NULL
